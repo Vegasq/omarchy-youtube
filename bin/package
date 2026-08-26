@@ -5,6 +5,9 @@
 # installer are deliberately left out: they exist to write into the extension
 # directory, which a store install does not permit.
 #
+# The icon source SVGs are excluded too: only the PNGs are referenced by the
+# manifest, and the store scans everything shipped.
+#
 # src/theme.generated.css is also excluded on purpose. It would otherwise bake
 # in whichever theme the packager happened to be running, so "Follow Omarchy
 # theme" would silently mean "always tokyo-night" for every store user. With
@@ -26,7 +29,7 @@ zip -q -r "$out" \
   manifest.json \
   icons \
   src \
-  -x 'src/theme.generated.css'
+  -x 'src/theme.generated.css' 'icons/*.svg'
 
 echo
 echo "built $out"
