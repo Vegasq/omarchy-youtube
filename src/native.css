@@ -60,7 +60,17 @@ html.omy-theme[dark] {
   --yt-spec-outline: var(--omy-muted, #414868) !important;
   --yt-spec-static-overlay-background-heavy: var(--omy-bg-darker, #101014) !important;
   --yt-brand-youtube-red: var(--omy-red, #f7768e) !important;
+}
+
+/* Five of the bundled Omarchy themes are light. Without this they would paint
+ * light colours into a shell that still reports itself as dark, so form
+ * controls, scrollbars and the caret come out wrong. --omy-mode drives it. */
+html.omy-theme {
   color-scheme: dark;
+}
+
+html.omy-theme.omy-light {
+  color-scheme: light;
 }
 
 html.omy-theme .ytp-play-progress,

@@ -1,0 +1,44 @@
+#!/bin/bash
+# Bundle every installed Omarchy palette into src/themes.json.
+#
+# A Web Store install cannot be written to, so bin/omarchy-youtube-theme has
+# nowhere to put its output. Bundling the palettes at build time lets store
+# users pick a theme from the settings overlay instead.
+
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+source "$ROOT/bin/lib-palette.sh"
+
+THEMES_DIR="${OMARCHY_THEMES_DIR:-/usr/share/omarchy/themes}"
+OUT="$ROOT/src/themes.json"
+
+if [[ ! -d $THEMES_DIR ]]; then
+  echo "omarchy-bundle-themes: no themes at $THEMES_DIR" >&2
+  exit 1
+fi
+
+count=0
+{
+  echo "{"
+  first=1
+  for dir in "$THEMES_DIR"/*/; do
+    name="$(basename "$dir")"
+    colors="$dir/colors.toml"
+    [[ -f $colors ]] || continue
+    [[ $first -eq 1 ]] || echo ","
+    first=0
+    printf '  "%s": {' "$name"
+    sep=""
+    while IFS=$'\t' read -r key value; do
+      printf '%s"%s": "%s"' "$sep" "$key" "$value"
+      sep=", "
+    done < <(palette_vars "$colors")
+    printf '}'
+    count=$((count + 1))
+  done
+  echo
+  echo "}"
+} > "$OUT"
+
+echo "omarchy-bundle-themes: wrote $count palettes to $OUT"

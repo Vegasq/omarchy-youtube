@@ -16,7 +16,11 @@ const DEFAULTS = {
   remapF: true, // f -> tile mode, Shift+F -> real (monitor) fullscreen
   nativeChrome: true, // Omarchy scrollbars, full-width grid
   theme: true, // repaint YouTube with the Omarchy palette
+  themeName: "auto", // "auto" = follow the live Omarchy theme; else a bundled name
 };
+
+// Used when neither a generated palette nor the requested bundled name exists.
+const FALLBACK_THEME = "tokyo-night";
 
 let settings = { ...DEFAULTS };
 let tiled = false;
@@ -51,6 +55,7 @@ function set(key, value) {
   settings[key] = value;
   save();
   applyClasses();
+  if (key === "theme" || key === "themeName") applyPalette();
 }
 
 /* --- class plumbing ------------------------------------------------------ */
@@ -63,22 +68,73 @@ function applyClasses() {
   html.classList.toggle("omy-tile-fill", tiled && !!settings.fill);
 }
 
-/* The generated palette is fetched rather than declared in the manifest so
- * `omarchy-youtube-theme` can rewrite it and a new window picks it up without
- * reloading the extension. */
-async function injectTheme() {
+/* The palette is applied at runtime rather than declared in the manifest so
+ * that `omarchy-youtube-theme` can rewrite it and a new window picks it up
+ * without reloading the extension.
+ *
+ * Two sources, in order:
+ *   "auto"  -> src/theme.generated.css, written from the live Omarchy theme.
+ *              Only exists in an unpacked install; a Web Store copy lives in a
+ *              read-only directory that no script can write into.
+ *   a name  -> src/themes.json, the palettes bundled at build time. This is
+ *              what store installs use, picked from the settings overlay.
+ */
+
+let themesCache = null;
+
+async function bundledThemes() {
+  if (themesCache) return themesCache;
   try {
-    const url = chrome.runtime.getURL("src/theme.generated.css");
-    const res = await fetch(`${url}?v=${performance.now()}`);
-    if (!res.ok) return;
-    const css = await res.text();
-    const style = document.createElement("style");
-    style.id = "omy-theme-vars";
-    style.textContent = css;
-    (document.head || document.documentElement).appendChild(style);
+    const res = await fetch(chrome.runtime.getURL("src/themes.json"));
+    themesCache = res.ok ? await res.json() : {};
   } catch {
-    /* no generated theme yet; native.css fallbacks apply */
+    themesCache = {};
   }
+  return themesCache;
+}
+
+function paletteToCss(palette) {
+  const body = Object.entries(palette)
+    .map(([k, v]) => `  --omy-${k.replace(/_/g, "-")}: ${v};`)
+    .join("\n");
+  return `:root {\n${body}\n}`;
+}
+
+function writePalette(css) {
+  let style = document.getElementById("omy-theme-vars");
+  if (!style) {
+    style = document.createElement("style");
+    style.id = "omy-theme-vars";
+    (document.head || document.documentElement).appendChild(style);
+  }
+  style.textContent = css;
+  // Every palette carries --omy-mode, so light themes can flip color-scheme
+  // instead of being painted as light colours inside a dark shell.
+  const mode = getComputedStyle(document.documentElement)
+    .getPropertyValue("--omy-mode")
+    .trim();
+  document.documentElement.classList.toggle("omy-light", mode === "light");
+}
+
+async function applyPalette() {
+  if (settings.themeName === "auto") {
+    try {
+      const url = chrome.runtime.getURL("src/theme.generated.css");
+      const res = await fetch(`${url}?v=${performance.now()}`);
+      if (res.ok) {
+        const css = await res.text();
+        if (css.includes("--omy-accent")) {
+          writePalette(css);
+          return;
+        }
+      }
+    } catch {
+      /* fall through to the bundled palettes */
+    }
+  }
+  const themes = await bundledThemes();
+  const palette = themes[settings.themeName] || themes[FALLBACK_THEME];
+  if (palette) writePalette(paletteToCss(palette));
 }
 
 /* --- tile mode ----------------------------------------------------------- */
@@ -304,6 +360,13 @@ function openSettings() {
     input { margin:3px 0 0; accent-color: var(--accent, #7aa2f7); width:15px; height:15px; }
     .t { display:block; }
     .d { display:block; font-size:12px; opacity:.6; }
+    .picker { display:flex; align-items:center; gap:12px; padding:9px 0 3px; }
+    .picker span { flex:1; }
+    select {
+      font:inherit; font-size:13px; padding:4px 6px; border-radius:4px;
+      background: var(--bg, #16161e); color: var(--fg, #c0caf5);
+      border:1px solid var(--muted, #414868); max-width:190px;
+    }
     footer { margin-top:14px; padding-top:12px; border-top:1px solid var(--muted, #414868);
              font-size:12px; opacity:.65; display:grid; grid-template-columns:auto 1fr; gap:2px 12px; }
     kbd { font-family:inherit; color: var(--accent, #7aa2f7); }
@@ -329,6 +392,31 @@ function openSettings() {
     label.append(box, text);
     panelEl.appendChild(label);
   }
+
+  const picker = document.createElement("div");
+  picker.className = "picker";
+  const pickerLabel = document.createElement("span");
+  pickerLabel.textContent = "Palette";
+  const select = document.createElement("select");
+  picker.append(pickerLabel, select);
+  panelEl.appendChild(picker);
+
+  bundledThemes().then((themes) => {
+    const names = Object.keys(themes).sort();
+    // "auto" only means anything where a generated palette can exist, i.e. an
+    // unpacked install. Offer it regardless; it degrades to the fallback.
+    for (const [value, text] of [["auto", "Follow Omarchy theme"]].concat(
+      names.map((n) => [n, n]),
+    )) {
+      const opt = document.createElement("option");
+      opt.value = value;
+      opt.textContent = text;
+      opt.selected = settings.themeName === value;
+      select.appendChild(opt);
+    }
+  });
+
+  select.addEventListener("change", () => set("themeName", select.value));
 
   const footer = document.createElement("footer");
   for (const [k, v] of [
@@ -370,9 +458,9 @@ function openSettings() {
 
 (async function init() {
   applyClasses(); // defaults first, so there is no unstyled flash
-  injectTheme();
   await load();
   applyClasses();
+  applyPalette();
 
   document.addEventListener("keydown", onKeyDown, true);
   document.addEventListener("dblclick", onDblClick, true);
@@ -400,6 +488,7 @@ function openSettings() {
       if (area !== "local" || !changes.omy) return;
       settings = { ...DEFAULTS, ...changes.omy.newValue };
       applyClasses();
+      applyPalette();
     });
   } catch {
     /* ignore */

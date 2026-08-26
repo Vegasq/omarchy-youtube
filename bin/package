@@ -1,0 +1,33 @@
+#!/bin/bash
+# Build the Chrome Web Store upload zip.
+#
+# Ships only what the extension needs at runtime. The bin/ scripts and the
+# installer are deliberately left out: they exist to write into the extension
+# directory, which a store install does not permit.
+#
+# src/theme.generated.css is also excluded on purpose. It would otherwise bake
+# in whichever theme the packager happened to be running, so "Follow Omarchy
+# theme" would silently mean "always tokyo-night" for every store user. With
+# the file absent, that setting falls through to the bundled palettes instead.
+
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$ROOT"
+
+version="$(python3 -c 'import json;print(json.load(open("manifest.json"))["version"])')"
+out="dist/omarchy-tile-mode-for-youtube-$version.zip"
+
+"$ROOT/bin/omarchy-bundle-themes"
+
+mkdir -p dist
+rm -f "$out"
+zip -q -r "$out" \
+  manifest.json \
+  icons \
+  src \
+  -x 'src/theme.generated.css'
+
+echo
+echo "built $out"
+unzip -l "$out" | tail -n +4 | head -n -2
