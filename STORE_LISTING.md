@@ -55,7 +55,7 @@ that puts another product's trademark first, which is a common rejection.
 > The web app window has no toolbar, and therefore no extension popup, which is
 > why settings live behind a keyboard shortcut.
 >
-> No accounts, no tracking, no network requests. Source: <REPO URL>
+> No accounts, no tracking, no network requests. Source: https://github.com/Vegasq/omarchy-youtube
 
 ## Privacy tab
 
