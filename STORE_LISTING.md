@@ -77,26 +77,101 @@ Free and open source under the MIT license.
 Source, issues and the from-source install: https://github.com/Vegasq/omarchy-youtube
 ```
 
-## Privacy tab
+## Privacy practices tab
 
-**Single purpose:** Change how the YouTube player is laid out and colored
-inside a tiling window manager — add a mode that fills the browser window with
-the video without entering monitor fullscreen, and restyle the page to match
-the user's desktop theme.
+Every field below is blocking: the dashboard will not let the item be published
+until each is filled in.
 
-**Permission justification — `storage`:** Stores the user's own preferences
-(tile mode on/off, zoom-to-fill, selected palette) via `chrome.storage.local`
-so they persist across windows. Nothing is transmitted anywhere.
+### Single purpose description
 
-**Host permissions:** none declared. The content script is declared statically
-against `*://*.youtube.com/*` in the manifest, which does not require a
-separate host permission grant.
+```
+This extension has one purpose: to change how the YouTube player is laid out
+and coloured so that it behaves correctly inside a tiling window manager.
 
-**Remote code:** No. Everything executed ships in the package.
+It adds a display mode that makes the video fill the browser window without
+entering monitor fullscreen, because YouTube's own fullscreen uses the
+Fullscreen API, which forces the window to cover the whole screen and removes
+it from the tiling layout. It also restyles YouTube's interface to match the
+colours of the user's desktop theme.
 
-**Data collection:** None. Tick nothing on the data disclosure form. The
-extension makes no network requests of any kind; its only `fetch` calls read
-its own bundled files via `chrome.runtime.getURL`.
+Both behaviours are presentation changes to youtube.com. The extension does
+nothing else.
+```
+
+### Host permission justification
+
+The extension declares no `host_permissions` key, but the Web Store treats a
+content script's `matches` pattern as a host permission, so this field is still
+required.
+
+```
+The extension declares a single content script matching *://*.youtube.com/*.
+
+Host access to youtube.com is required because the extension's entire function
+is to restyle and re-lay-out the YouTube player: it reads the page to find the
+player element, applies CSS that resizes it to fill the browser window, and
+overrides YouTube's colour tokens to match the user's desktop theme. None of
+this is possible without access to the page itself.
+
+No other host is requested. The extension makes no network requests to
+youtube.com or anywhere else, and reads no page content beyond what is needed
+to locate and restyle the player. Nothing from the page is stored or
+transmitted.
+```
+
+### Storage justification
+
+```
+The storage permission is used to remember the user's own settings via
+chrome.storage.local: whether videos open in tile mode, whether the video is
+cropped to fill the window, whether the key remapping and restyling are
+enabled, and which colour palette is selected.
+
+These are preferences the user sets in the extension's own settings panel. They
+are stored locally so they persist across browser windows and restarts. No
+browsing data, page content, or personal information is stored, and nothing is
+transmitted anywhere.
+```
+
+### Remote code
+
+Answer **"No, I am not using remote code."** Verified against the source: there
+is no `eval`, no `new Function`, no injected `<script>`, and no external URL
+anywhere in the shipped files. The only two `fetch` calls both read the
+extension's own bundled files through `chrome.runtime.getURL`.
+
+If a text box appears:
+
+```
+All code executed by the extension is contained in the uploaded package. The
+extension does not load, evaluate, or execute any code fetched from a remote
+source. Its only two fetch calls read files bundled inside the extension
+itself, via chrome.runtime.getURL.
+```
+
+### Data usage
+
+On the data collection form, select **nothing** — no categories apply. The
+extension makes no network requests of any kind.
+
+Then tick all three certification checkboxes, each of which is true:
+
+- I do not sell or transfer user data to third parties, outside of the approved
+  use cases
+- I do not use or transfer user data for purposes that are unrelated to my
+  item's single purpose
+- I do not use or transfer user data to determine creditworthiness or for
+  lending purposes
+
+## Publisher settings
+
+Separate from the Privacy tab, on the **Settings** page:
+
+- Enter a publisher contact email, then click through the verification link
+  Google sends to it. Both are blocking, and the verification email is easy to
+  miss — check spam if it does not arrive.
+- The address does not have to match the Google account that owns the listing,
+  but it becomes publicly visible on the listing page.
 
 ## Screenshots
 
@@ -118,10 +193,27 @@ A 440x280 small promo tile is optional but makes the listing look finished.
 
 ## Submission checklist
 
-- [ ] `./bin/package` and upload `dist/omarchy-tile-mode-for-youtube-<v>.zip`
-- [ ] Verify the zip contains no `bin/`, no `install.sh`, no `theme.generated.css`
-- [ ] Paste the copy above, set category and language
-- [ ] Upload screenshots
-- [ ] Fill the privacy tab, declare no data collection
-- [ ] Set the repo URL in the detailed description and the homepage field
-- [ ] Submit; first review typically takes a few days
+Package and listing:
+
+- [ ] `./bin/package`, upload `dist/omarchy-tile-mode-for-youtube-<v>.zip`
+- [ ] Verify the zip has no `bin/`, no `install.sh`, no `theme.generated.css`
+- [ ] Paste the short and detailed descriptions, set category and language
+- [ ] Upload at least one screenshot (three recommended, see above)
+- [ ] Optional: 440x280 promo tile
+
+Privacy practices tab (all blocking):
+
+- [ ] Single purpose description
+- [ ] Host permission justification for `*://*.youtube.com/*`
+- [ ] Storage justification
+- [ ] Remote code: "No, I am not using remote code"
+- [ ] Data collection form: nothing selected
+- [ ] All three data usage certification checkboxes ticked
+
+Settings page (all blocking):
+
+- [ ] Publisher contact email entered
+- [ ] Publisher contact email verified via the emailed link
+
+Then submit. First review commonly takes a few days, and can take longer for an
+extension that restyles a Google property.

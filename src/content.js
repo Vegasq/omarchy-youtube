@@ -374,7 +374,7 @@ function openSettings() {
 
   const panelEl = document.createElement("div");
   panelEl.className = "panel";
-  panelEl.innerHTML = "<h1>YouTube for Omarchy</h1>";
+  panelEl.innerHTML = "<h1>Omarchy Tile Mode</h1>";
 
   for (const [key, title, desc] of ROWS) {
     const label = document.createElement("label");
