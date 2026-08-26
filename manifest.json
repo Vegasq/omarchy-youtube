@@ -1,0 +1,27 @@
+{
+  "manifest_version": 3,
+  "name": "YouTube for Omarchy",
+  "version": "1.0.0",
+  "description": "Tile-native YouTube for Omarchy: fill the window (not the monitor) with the video, zoom-to-fill, and Omarchy theme colors.",
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "permissions": ["storage"],
+  "content_scripts": [
+    {
+      "matches": ["*://*.youtube.com/*"],
+      "js": ["src/content.js"],
+      "css": ["src/tile.css", "src/native.css"],
+      "run_at": "document_start",
+      "all_frames": false
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": ["src/theme.generated.css"],
+      "matches": ["*://*.youtube.com/*"]
+    }
+  ]
+}

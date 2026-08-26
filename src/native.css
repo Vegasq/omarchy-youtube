@@ -1,0 +1,88 @@
+/* ---------------------------------------------------------------------------
+ * Native feel: make the web app read as an Omarchy window rather than a
+ * browser tab. Colours come from --omy-* variables, which are written by
+ * `bin/omarchy-youtube-theme` into src/theme.generated.css. Every var has a
+ * fallback so the extension is usable before that script has ever run.
+ * ------------------------------------------------------------------------- */
+
+html.omy-native {
+  scrollbar-width: thin;
+  scrollbar-color: var(--omy-muted, #414868) transparent;
+}
+
+html.omy-native ::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+html.omy-native ::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+html.omy-native ::-webkit-scrollbar-thumb {
+  background: var(--omy-muted, #414868);
+  border-radius: 4px;
+}
+
+html.omy-native ::-webkit-scrollbar-thumb:hover {
+  background: var(--omy-accent, #7aa2f7);
+}
+
+html.omy-native ::selection {
+  background: var(--omy-selection, #33467c);
+  color: var(--omy-fg, #c0caf5);
+}
+
+/* Repaint YouTube's design tokens with the Omarchy palette. Overriding the
+ * --yt-spec-* layer reskins the whole app in one place instead of chasing
+ * individual components through YouTube's redesigns. */
+html.omy-theme,
+html.omy-theme[dark] {
+  --yt-spec-base-background: var(--omy-bg, #1a1b26) !important;
+  --yt-spec-raised-background: var(--omy-bg-dark, #16161e) !important;
+  --yt-spec-menu-background: var(--omy-bg-dark, #16161e) !important;
+  --yt-spec-inverted-background: var(--omy-fg, #c0caf5) !important;
+  --yt-spec-additive-background: var(--omy-bg-light, #24283b) !important;
+  --yt-spec-general-background-a: var(--omy-bg, #1a1b26) !important;
+  --yt-spec-general-background-b: var(--omy-bg-dark, #16161e) !important;
+  --yt-spec-general-background-c: var(--omy-bg-darker, #101014) !important;
+  --yt-spec-badge-chip-background: var(--omy-bg-light, #24283b) !important;
+  --yt-spec-brand-background-primary: var(--omy-bg, #1a1b26) !important;
+  --yt-spec-brand-background-solid: var(--omy-bg-dark, #16161e) !important;
+  --yt-spec-text-primary: var(--omy-fg, #c0caf5) !important;
+  --yt-spec-text-secondary: var(--omy-fg-dark, #787c99) !important;
+  --yt-spec-icon-active-other: var(--omy-fg-light, #a9b1d6) !important;
+  --yt-spec-icon-inactive: var(--omy-fg-dark, #787c99) !important;
+  --yt-spec-call-to-action: var(--omy-accent, #7aa2f7) !important;
+  --yt-spec-call-to-action-inverse: var(--omy-accent, #7aa2f7) !important;
+  --yt-spec-suggested-action: var(--omy-bg-light, #24283b) !important;
+  --yt-spec-touch-response: var(--omy-accent, #7aa2f7) !important;
+  --yt-spec-outline: var(--omy-muted, #414868) !important;
+  --yt-spec-static-overlay-background-heavy: var(--omy-bg-darker, #101014) !important;
+  --yt-brand-youtube-red: var(--omy-red, #f7768e) !important;
+  color-scheme: dark;
+}
+
+html.omy-theme .ytp-play-progress,
+html.omy-theme .ytp-swatch-background-color,
+html.omy-theme .ytp-scrubber-container .ytp-scrubber-button {
+  background: var(--omy-accent, #7aa2f7) !important;
+}
+
+html.omy-theme .ytp-swatch-color {
+  color: var(--omy-accent, #7aa2f7) !important;
+  fill: var(--omy-accent, #7aa2f7) !important;
+}
+
+/* Tiles are often narrow. Let the grid use the full width instead of sitting
+ * inside YouTube's desktop-sized max-width with dead margins. */
+html.omy-native ytd-rich-grid-renderer,
+html.omy-native #contents.ytd-rich-grid-renderer {
+  --ytd-rich-grid-content-max-width: 100% !important;
+  --ytd-rich-grid-item-margin: 8px !important;
+}
+
+html.omy-native ytd-browse[page-subtype="home"] #primary,
+html.omy-native ytd-two-column-browse-results-renderer {
+  max-width: 100% !important;
+}
