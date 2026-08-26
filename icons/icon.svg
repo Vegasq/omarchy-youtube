@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <rect width="128" height="128" rx="26" fill="#1a1b26"/>
+  <!-- the focused tile, filled by the video -->
+  <rect x="18" y="18" width="62" height="92" rx="5" fill="#7aa2f7"/>
+  <path d="M40 46 L40 82 L68 64 Z" fill="#1a1b26"/>
+  <!-- neighbouring tiles, still in the layout -->
+  <rect x="88.5" y="18.5" width="21" height="41" rx="4.5" fill="none" stroke="#414868" stroke-width="3"/>
+  <rect x="88.5" y="68.5" width="21" height="41" rx="4.5" fill="none" stroke="#414868" stroke-width="3"/>
+</svg>
