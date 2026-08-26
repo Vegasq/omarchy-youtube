@@ -29,6 +29,9 @@ html.omy-tile #player-container-outer,
 html.omy-tile #player-container-inner,
 html.omy-tile #player-container,
 html.omy-tile #player-wide-container,
+html.omy-tile #full-bleed-container,
+html.omy-tile #player-full-bleed-container,
+html.omy-tile #player-theater-container,
 html.omy-tile #ytd-player,
 html.omy-tile .html5-video-player {
   transform: none !important;
@@ -103,29 +106,18 @@ html.omy-tile #movie_player .ytp-endscreen-content {
   left: 0 !important;
 }
 
-/* The opaque fixed player covers the page, but not these: YouTube pins the
- * masthead and the guide drawer at the maximum z-index, so no stacking value
- * can win against them. They have to be removed from the box tree instead.
- * Keep this list as short as possible — every entry is a selector that can
- * rot across YouTube redesigns. */
-html.omy-tile #masthead-container,
-html.omy-tile ytd-masthead,
-html.omy-tile tp-yt-app-drawer,
-html.omy-tile ytd-mini-guide-renderer,
-html.omy-tile ytd-popup-container,
-html.omy-tile tp-yt-iron-overlay-backdrop,
-html.omy-tile #dismissible-container,
-html.omy-tile ytd-consent-bump-v2-lightbox {
+/* The opaque fixed player covers what is painted below it, but not siblings
+ * that YouTube pins at the maximum z-index (the masthead) or that sit in their
+ * own stacking context (live chat, the theater-mode metadata row). No z-index
+ * can win against those, so they have to leave the box tree.
+ *
+ * Which elements those are is not a fixed list — it changes with theater mode,
+ * livestreams, and every YouTube redesign. So the class below is applied by
+ * isolatePlayer() in content.js, which walks up from the player and hides each
+ * ancestor's siblings. That covers anything outside the player's own subtree
+ * without naming it. */
+html.omy-tile .omy-hidden {
   display: none !important;
-}
-
-/* The masthead is fixed-position, so the page reserves space for it via
- * padding on the app shell. Reclaim it. */
-html.omy-tile ytd-app[masthead-hidden] #content.ytd-app,
-html.omy-tile #content.ytd-app,
-html.omy-tile ytd-page-manager.ytd-app {
-  padding-top: 0 !important;
-  margin-top: 0 !important;
 }
 
 /* --- On-screen toast ---------------------------------------------------- */

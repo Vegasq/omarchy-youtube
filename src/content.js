@@ -143,6 +143,67 @@ function player() {
   return document.querySelector("#movie_player");
 }
 
+/* Hide everything outside the player's own subtree.
+ *
+ * Walking up from the player and hiding each ancestor's siblings covers every
+ * overlay -- masthead, live chat, the theater-mode metadata row, engagement
+ * panels -- without naming any of them, so it does not rot when YouTube
+ * renames a container or introduces a new layout. Trying to enumerate them in
+ * CSS meant a new bug for every page variant. */
+
+const HIDDEN_CLASS = "omy-hidden";
+const OWN_IDS = new Set(["omy-toast", "omy-settings-host", "omy-theme-vars"]);
+const NEVER_HIDE = new Set(["STYLE", "SCRIPT", "LINK", "HEAD", "META", "TITLE"]);
+
+let isolationObserver = null;
+let isolationTimer = null;
+
+function isolatePlayer() {
+  const start = player();
+  if (!start) return;
+  clearIsolation();
+  let node = start;
+  while (node.parentElement) {
+    for (const sibling of node.parentElement.children) {
+      if (sibling === node) continue;
+      if (OWN_IDS.has(sibling.id)) continue;
+      if (NEVER_HIDE.has(sibling.tagName)) continue;
+      sibling.classList.add(HIDDEN_CLASS);
+    }
+    node = node.parentElement;
+  }
+}
+
+function clearIsolation() {
+  // Snapshot first: getElementsByClassName is live, so removing the class
+  // while iterating it skips every other element.
+  for (const el of Array.from(document.getElementsByClassName(HIDDEN_CLASS))) {
+    el.classList.remove(HIDDEN_CLASS);
+  }
+}
+
+/* Live chat, engagement panels and endscreens are injected after the page
+ * settles, so re-isolate as the DOM changes -- debounced, because YouTube
+ * mutates constantly. */
+function watchIsolation() {
+  if (isolationObserver) return;
+  isolationObserver = new MutationObserver(() => {
+    clearTimeout(isolationTimer);
+    isolationTimer = setTimeout(() => tiled && isolatePlayer(), 250);
+  });
+  isolationObserver.observe(document.documentElement, {
+    childList: true,
+    subtree: true,
+  });
+}
+
+function unwatchIsolation() {
+  if (!isolationObserver) return;
+  isolationObserver.disconnect();
+  isolationObserver = null;
+  clearTimeout(isolationTimer);
+}
+
 function isWatch() {
   return location.pathname === "/watch";
 }
@@ -154,6 +215,8 @@ function enterTile() {
   if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
   tiled = true;
   applyClasses();
+  isolatePlayer();
+  watchIsolation();
   relayout();
   toast(settings.fill ? "Tile · fill" : "Tile");
 }
@@ -161,6 +224,8 @@ function enterTile() {
 function exitTile(quiet) {
   if (!tiled) return;
   tiled = false;
+  unwatchIsolation();
+  clearIsolation();
   applyClasses();
   relayout();
   if (!quiet) toast("Tile off");
