@@ -40,6 +40,19 @@ Videos open in tile mode automatically; turn that off in `Alt+S`.
 The `--app` window has no toolbar, and therefore no extension popup, which is
 why the settings live behind a keyboard shortcut.
 
+## Scope
+
+The extension only activates in the web app window. YouTube in a normal browser
+tab is left completely alone — no theme, no tile mode, no rebound keys.
+
+It tells the two apart by window type: `chromium --app=` opens a window with no
+tab strip and no omnibox, which Chromium reports as an app window rather than a
+normal one. A content script can't see that, so a service worker answers the
+question; it reads nothing but the window's type.
+
+Turn off **Only in the web app window** in `Alt+S` to run everywhere. That
+shortcut still works in a dormant tab, so the setting can't lock you out.
+
 ## Install
 
 ### From source (recommended on Omarchy)
@@ -56,7 +69,8 @@ Then load it once in Chromium:
 2. Enable **Developer mode**
 3. **Load unpacked** → this directory
 
-It applies to the whole Chromium profile, including the web app window.
+It loads across the whole Chromium profile, but only acts in the web app
+window — see [Scope](#scope).
 
 This path gets live theme following: `install.sh` installs a hook in
 `~/.config/omarchy/hooks/theme-set.d/`, so switching your Omarchy theme
@@ -96,6 +110,7 @@ of these scripts has run.
 ```
 manifest.json               MV3 manifest
 src/content.js              tile mode, key handling, palette resolution, settings
+src/worker.js               service worker: is this an app window or a normal tab?
 src/tile.css                the fill-the-tile player layout
 src/native.css              Omarchy palette mapped onto --yt-spec-* tokens
 src/theme.generated.css     generated from the active theme (source installs)

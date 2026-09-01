@@ -24,7 +24,7 @@ Fill your tile with the video instead of taking over the whole monitor, and repa
 
 ## Detailed description
 
-16,000 char limit, currently 2690. The store renders this as plain text,
+16,000 char limit, currently 3033. The store renders this as plain text,
 so the section headings are caps rather than markdown.
 
 ```
@@ -68,6 +68,10 @@ Double-clicking the player toggles tile mode too, since YouTube's double-click o
 
 Settings live behind Alt+S rather than a toolbar button because the whole point is the web app window, and that window has no toolbar to put a button in.
 
+STAYS OUT OF THE WAY
+
+None of this applies to YouTube in a normal browser tab. The extension checks whether it is running in a web app window — one with no tab strip and no address bar — and stays completely dormant otherwise: no theming, no tile mode, no rebound keys. If you want it everywhere, one checkbox in the settings turns that off.
+
 PRIVACY
 
 No accounts, no tracking, no telemetry, no network requests of any kind. The only preferences stored are your own settings, kept locally in the browser. Nothing is ever transmitted.
@@ -93,6 +97,10 @@ entering monitor fullscreen, because YouTube's own fullscreen uses the
 Fullscreen API, which forces the window to cover the whole screen and removes
 it from the tiling layout. It also restyles YouTube's interface to match the
 colours of the user's desktop theme.
+
+It activates only in a Chromium application window (one opened with --app,
+which has no tab strip or address bar) and stays inactive in ordinary browser
+tabs unless the user opts in.
 
 Both behaviours are presentation changes to youtube.com. The extension does
 nothing else.
@@ -131,6 +139,23 @@ These are preferences the user sets in the extension's own settings panel. They
 are stored locally so they persist across browser windows and restarts. No
 browsing data, page content, or personal information is stored, and nothing is
 transmitted anywhere.
+```
+
+### Background service worker
+
+Not a dashboard field, but reviewers ask about it. No permission is declared for
+it: `chrome.windows.get` returns a window's `type` without the `tabs`
+permission, which is all the worker reads.
+
+```
+The extension includes a service worker with a single responsibility: when a
+content script asks, it reports whether the window it is running in is an
+application window or a normal browser window, using chrome.windows.get.
+
+This is what allows the extension to stay inactive on YouTube in ordinary
+tabs. It reads only the window's type. It does not read tab URLs, titles or
+any other tab data, and the `tabs` permission is not requested. The worker
+makes no network requests and stores nothing.
 ```
 
 ### Remote code

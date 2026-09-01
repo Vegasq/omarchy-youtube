@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Omarchy Tile Mode for YouTube",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Fill your tile with the video instead of taking over the whole monitor, and repaint YouTube with your Omarchy theme.",
   "icons": {
     "16": "icons/icon16.png",
@@ -11,6 +11,9 @@
   "permissions": [
     "storage"
   ],
+  "background": {
+    "service_worker": "src/worker.js"
+  },
   "content_scripts": [
     {
       "matches": [

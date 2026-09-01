@@ -11,6 +11,7 @@
  * ------------------------------------------------------------------------- */
 
 const DEFAULTS = {
+  appOnly: true, // only take over in the chromeless --app window
   autoTile: true, // enter tile mode automatically when a video opens
   fill: false, // crop the video to the tile instead of letterboxing
   remapF: true, // f -> tile mode, Shift+F -> real (monitor) fullscreen
@@ -25,6 +26,53 @@ const FALLBACK_THEME = "tokyo-night";
 let settings = { ...DEFAULTS };
 let tiled = false;
 let toastTimer = null;
+
+/* --- window classification -----------------------------------------------
+ *
+ * Omarchy's SUPER+SHIFT+Y runs `chromium --app=https://youtube.com/`: a window
+ * with no tab strip and no omnibox. That window is what this extension is for.
+ * YouTube in an ordinary tab should stay ordinary YouTube, so by default we go
+ * dormant everywhere else.
+ *
+ * The authoritative answer comes from the service worker, which can see the
+ * window type. That is a message round-trip, and the palette needs to be on
+ * :root before the first paint, so guess synchronously from the height the
+ * browser spends on its own UI and correct once the real answer lands. A
+ * tabbed window spends ~80-120px on the tab strip and omnibox; an app window
+ * spends none.
+ */
+
+const BROWSER_UI_HEIGHT = 50;
+
+let isAppWindow = guessAppWindow();
+
+function guessAppWindow() {
+  const ui = window.outerHeight - window.innerHeight;
+  return !(ui > BROWSER_UI_HEIGHT); // unmeasurable -> assume app window
+}
+
+function detectAppWindow() {
+  return new Promise((resolve) => {
+    try {
+      chrome.runtime.sendMessage({ type: "omy-window-type" }, (res) => {
+        if (chrome.runtime.lastError || !res || !res.windowType) {
+          resolve(guessAppWindow());
+          return;
+        }
+        // Anything that is not the tabbed browser -- "app", "popup", "panel"
+        // -- is a chromeless window, and which of those a given Chromium
+        // build reports for `--app=` has moved around between versions.
+        resolve(res.windowType !== "normal");
+      });
+    } catch {
+      resolve(guessAppWindow());
+    }
+  });
+}
+
+function active() {
+  return isAppWindow || !settings.appOnly;
+}
 
 /* --- settings ------------------------------------------------------------ */
 
@@ -54,18 +102,21 @@ function save() {
 function set(key, value) {
   settings[key] = value;
   save();
+  if (!active() && tiled) exitTile(true);
   applyClasses();
-  if (key === "theme" || key === "themeName") applyPalette();
+  // appOnly included: leaving a normal tab alone means dropping the palette too.
+  if (key === "theme" || key === "themeName" || key === "appOnly") applyPalette();
 }
 
 /* --- class plumbing ------------------------------------------------------ */
 
 function applyClasses() {
   const html = document.documentElement;
-  html.classList.toggle("omy-native", !!settings.nativeChrome);
-  html.classList.toggle("omy-theme", !!settings.theme);
-  html.classList.toggle("omy-tile", tiled);
-  html.classList.toggle("omy-tile-fill", tiled && !!settings.fill);
+  const on = active();
+  html.classList.toggle("omy-native", on && !!settings.nativeChrome);
+  html.classList.toggle("omy-theme", on && !!settings.theme);
+  html.classList.toggle("omy-tile", on && tiled);
+  html.classList.toggle("omy-tile-fill", on && tiled && !!settings.fill);
 }
 
 /* The palette is applied at runtime rather than declared in the manifest so
@@ -117,6 +168,12 @@ function writePalette(css) {
 }
 
 async function applyPalette() {
+  if (!active()) {
+    const style = document.getElementById("omy-theme-vars");
+    if (style) style.remove();
+    document.documentElement.classList.remove("omy-light");
+    return;
+  }
   if (settings.themeName === "auto") {
     try {
       const url = chrome.runtime.getURL("src/theme.generated.css");
@@ -296,6 +353,10 @@ function onKeyDown(e) {
   }
   if (e.altKey) return;
 
+  // Alt+S above is deliberately outside this gate: with appOnly on, a normal
+  // tab is dormant, and the settings overlay is the only way to turn it off.
+  if (!active()) return;
+
   if ((key === "f" || key === "F") && settings.remapF) {
     // Shift+F is left alone so YouTube still gives you real monitor
     // fullscreen when you actually want it.
@@ -330,7 +391,7 @@ function onKeyDown(e) {
 }
 
 function onDblClick(e) {
-  if (!settings.remapF) return;
+  if (!active() || !settings.remapF) return;
   const path = e.composedPath ? e.composedPath() : [e.target];
   const onPlayer = path.some(
     (n) => n && n.id === "movie_player",
@@ -367,7 +428,7 @@ function waitForPlayer(timeout = 8000) {
 }
 
 async function onNavigate() {
-  if (!isWatch()) {
+  if (!active() || !isWatch()) {
     exitTile(true);
     return;
   }
@@ -384,6 +445,7 @@ const ROWS = [
   ["remapF", "f = tile, Shift+F = fullscreen", "Keep f inside the tiling layout"],
   ["nativeChrome", "Native chrome", "Omarchy scrollbars, full-width grid"],
   ["theme", "Omarchy theme", "Repaint YouTube with the current palette"],
+  ["appOnly", "Only in the web app window", "Leave YouTube alone in a normal browser tab"],
 ];
 
 let panel = null;
@@ -527,6 +589,14 @@ function openSettings() {
   applyClasses();
   applyPalette();
 
+  // Then confirm the guessed window type and undo the guess if it was wrong.
+  const guessed = active();
+  isAppWindow = await detectAppWindow();
+  if (active() !== guessed) {
+    applyClasses();
+    applyPalette();
+  }
+
   document.addEventListener("keydown", onKeyDown, true);
   document.addEventListener("dblclick", onDblClick, true);
 
@@ -552,6 +622,7 @@ function openSettings() {
     chrome.storage.onChanged.addListener((changes, area) => {
       if (area !== "local" || !changes.omy) return;
       settings = { ...DEFAULTS, ...changes.omy.newValue };
+      if (!active() && tiled) exitTile(true);
       applyClasses();
       applyPalette();
     });
